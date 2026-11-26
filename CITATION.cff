@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use DispenseRITE, please cite it as below."
+title: "DispenseRITE: Automated Pipetting Calibration for Self-Driving Labs"
+type: software
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/AccelerationConsortium/dispense-rite"
+authors:
+  - family-names: Melville
+    given-names: Owen A.
+    affiliation: "Acceleration Consortium, University of Toronto"
+  - family-names: Lin
+    given-names: Enrui
+    affiliation: "Acceleration Consortium, University of Toronto"
+  - family-names: Yakakets
+    given-names: Ilya
+    affiliation: "Acceleration Consortium, University of Toronto"
+  - family-names: Zhao
+    given-names: Yimu
+    affiliation: "Acceleration Consortium, University of Toronto"
+keywords:
+  - self-driving lab
+  - laboratory automation
+  - pipetting
+  - calibration
+  - bayesian optimization
+# TODO before release: add the paper as preferred-citation and the Zenodo DOI.

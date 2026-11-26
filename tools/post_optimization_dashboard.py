@@ -111,7 +111,7 @@ class PostOptimizationDashboard:
         if self.insights_data:
             self._plot_shap_importance_compact(ax_shap)
         else:
-            ax_shap.text(0.5, 0.5, 'SHAP analysis\\nnot available', 
+            ax_shap.text(0.5, 0.5, 'SHAP analysis\nnot available', 
                         ha='center', va='center', transform=ax_shap.transAxes,
                         fontsize=12, style='italic')
             ax_shap.set_xticks([])
@@ -140,7 +140,11 @@ class PostOptimizationDashboard:
     def _plot_deviation_vs_time_highlighted(self, ax) -> None:
         """Create main deviation vs time plot with optimal conditions highlighted."""
         df = self.trial_results_df.copy()
-        
+
+        # trial_results.csv records the mean time per trial as duration_mean_s
+        if 'duration_s' not in df.columns and 'duration_mean_s' in df.columns:
+            df['duration_s'] = df['duration_mean_s']
+
         # Prepare data
         if 'volume_target_ml' in df.columns:
             df['volume'] = df['volume_target_ml']
@@ -194,7 +198,7 @@ class PostOptimizationDashboard:
         shap_imp = sensitivity.get('shap_importance', {})
         
         if not shap_imp:
-            ax.text(0.5, 0.5, 'SHAP data\\nnot available', 
+            ax.text(0.5, 0.5, 'SHAP data\nnot available', 
                    ha='center', va='center', transform=ax.transAxes)
             return
         
@@ -218,7 +222,7 @@ class PostOptimizationDashboard:
             ax.set_yticks(y_pos)
             ax.set_yticklabels([p.replace('_', ' ').title() for p in params], fontsize=10)
             ax.set_xlabel('SHAP Importance', fontsize=10)
-            ax.set_title('Parameter Importance\\n(Top 6)', fontsize=12, fontweight='bold')
+            ax.set_title('Parameter Importance\n(Top 6)', fontsize=12, fontweight='bold')
             
             # Add value labels
             for i, (bar, value) in enumerate(zip(bars, values)):
@@ -232,7 +236,7 @@ class PostOptimizationDashboard:
         ax.axis('off')  # Turn off axes for text display
         
         if self.optimal_conditions_df is None or len(self.optimal_conditions_df) == 0:
-            ax.text(0.5, 0.5, 'No optimal\\nconditions found', 
+            ax.text(0.5, 0.5, 'No optimal\nconditions found', 
                    ha='center', va='center', transform=ax.transAxes,
                    fontsize=12, style='italic')
             return
@@ -241,17 +245,17 @@ class PostOptimizationDashboard:
         best_condition = self.optimal_conditions_df.iloc[0]
         
         # Create parameter text
-        param_text = "**OPTIMAL PARAMETERS**\\n\\n"
+        param_text = "**OPTIMAL PARAMETERS**\n\n"
         
         # Performance metrics first
-        param_text += "Performance:\\n"
-        param_text += f"• Deviation: {best_condition.get('deviation_pct', 0):.2f}%\\n"
-        param_text += f"• Precision: {best_condition.get('precision_cv_pct', 0):.2f}% CV\\n"
-        param_text += f"• Time: {best_condition.get('duration_s', 0):.1f}s\\n"
-        param_text += f"• Volume: {best_condition.get('volume_target_ml', 0)*1000:.0f}μL\\n\\n"
+        param_text += "Performance:\n"
+        param_text += f"• Deviation: {best_condition.get('deviation_pct', 0):.2f}%\n"
+        param_text += f"• Precision: {best_condition.get('precision_cv_pct', 0):.2f}% CV\n"
+        param_text += f"• Time: {best_condition.get('duration_s', 0):.1f}s\n"
+        param_text += f"• Volume: {best_condition.get('volume_target_ml', 0)*1000:.0f}μL\n\n"
         
         # Hardware parameters
-        param_text += "Hardware Settings:\\n"
+        param_text += "Hardware Settings:\n"
         
         # Find parameter columns (exclude metadata columns)
         metadata_cols = {'volume_target_ml', 'volume_target_ul', 'volume_measured_ml', 
@@ -270,11 +274,11 @@ class PostOptimizationDashboard:
                 # Format value based on type
                 if isinstance(value, (int, float)):
                     if abs(value) < 0.01:
-                        param_text += f"• {param_name}: {value:.4f}\\n"
+                        param_text += f"• {param_name}: {value:.4f}\n"
                     else:
-                        param_text += f"• {param_name}: {value:.3f}\\n"
+                        param_text += f"• {param_name}: {value:.3f}\n"
                 else:
-                    param_text += f"• {param_name}: {value}\\n"
+                    param_text += f"• {param_name}: {value}\n"
         
         # Add text to axes
         ax.text(0.05, 0.95, param_text, transform=ax.transAxes, 

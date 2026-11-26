@@ -361,3 +361,40 @@ def generate_calibration_plots(trial_results: List[Dict], optimal_conditions: Li
     """
     visualizer = CalibrationVisualizer(output_dir)
     visualizer.generate_all_plots(trial_results, optimal_conditions, raw_measurements, insights=insights)
+
+def plot_run(run_dir: str) -> None:
+    """Redraw a finished run's standard plots from its CSV files into ``<run_dir>/plots``.
+
+    Reads ``trial_results.csv`` and ``raw_measurements.csv``, the files every calibration
+    run writes. Usage: ``python -m dispense_rite.visualization path/to/run_dir``
+    """
+    run = Path(run_dir)
+    trials = pd.read_csv(run / "trial_results.csv")
+    raw = pd.read_csv(run / "raw_measurements.csv")
+    param_cols = [c for c in trials.columns
+                  if c.startswith("hardware_parameters_") or c == "calibration_overaspirate_vol"]
+    trial_results = [{
+        'target_volume_ml': row['volume_target_ml'],
+        'analysis': {'absolute_deviation_pct': abs(row['deviation_pct']),
+                     'mean_duration_s': row['duration_mean_s'],
+                     'cv_volume_pct': row['precision_cv_pct']},
+        'composite_score': row.get('composite_score', 0),
+        'quality': {'overall_quality': row.get('quality_overall', 'unknown')},
+        'parameters': {c: row[c] for c in param_cols if pd.notna(row[c])},
+    } for _, row in trials.iterrows()]
+    raw_measurements = [{
+        'target_volume_ml': row['volume_target_ml'],
+        'measured_volume_ml': row['volume_measured_ml'],
+        'duration_s': row['duration_s'],
+        'measurement_id': row.get('measurement_id', ''),
+        'trial_id': row.get('trial_id', ''),
+    } for _, row in raw.iterrows()]
+    CalibrationVisualizer(str(run)).generate_all_plots(trial_results, [], raw_measurements)
+
+
+if __name__ == "__main__":
+    import sys
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    if len(sys.argv) != 2:
+        sys.exit("usage: python -m dispense_rite.visualization RUN_DIR")
+    plot_run(sys.argv[1])

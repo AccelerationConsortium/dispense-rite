@@ -128,6 +128,64 @@ The optimizer handles replication, transfer learning between volumes, and
 produces analysis outputs (plots, feature importance, statistical summaries)
 automatically.
 
+## Example: a real calibration of water
+
+`examples/` holds a complete real run from the North Robotics robot with a
+balance: water calibrated at 50, 20, 10 and 5 µL (28 trials, 93 measurements),
+then validated with fresh measurements at 5, 10, 25 and 50 µL. Use it to see what
+your own data should look like before you run any hardware.
+
+- [`examples/example_calibration_run/`](examples/example_calibration_run/): the calibration: result, every trial, every measurement, and plots
+- [`examples/example_validation_run/`](examples/example_validation_run/): its validation, exactly as written by `dispense-rite-validate`
+
+**Every trial the optimizer tried.** Each point is one parameter set: its time per
+dispense against its deviation from the target. Screening trials scatter widely.
+Later trials crowd toward low deviation, and the small volumes converge in a few
+trials because they start from the larger volume's best parameters.
+
+![Time against deviation for every trial](examples/example_calibration_run/plots/time_vs_deviation_scatter.png)
+
+**Every measurement in order**, against its target (dashed line):
+
+![Measured volume for every measurement](examples/example_calibration_run/plots/measured_volume_over_time.png)
+
+**The result** (`optimal_conditions_water.csv`, parameters abbreviated):
+
+| volume_target_ul | volume_measured_ul | deviation_pct | precision_cv_pct | duration_s | calibration_overaspirate_vol (mL) | aspirate_speed | dispense_speed |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 50.36 | 0.72 | 0.11 | 16.0 | 0.0031 | 15 | 6 |
+| 20 | 19.96 | 0.60 | 0.76 | 15.7 | 0.0023 | 15 | 6 |
+| 10 | 9.89 | 1.88 | 3.04 | 15.6 | 0.0019 | 15 | 6 |
+| 5 | 4.72 | 5.60 | 0.95 | 15.3 | 0.0019 | 15 | 6 |
+
+**Validation.** Measured against target volume, and accuracy and precision per
+volume against tolerance (dashed lines). 25 µL was never calibrated; its
+parameters were interpolated. 25 and 50 µL pass their 3% tolerance. 5 and 10 µL
+miss their 5% tolerance, which is the kind of result validation exists to catch.
+
+![Validation: target against measured volume, and accuracy and precision by volume](examples/example_validation_run/validation_plots.png)
+
+To redraw a run's plots from its CSVs, for example after editing them:
+
+```bash
+python -m dispense_rite.visualization examples/example_calibration_run
+```
+
+## What your measurements must look like
+
+The optimizer never sees your raw instrument readings, only the volume your
+protocol works out from them. For each dispense your protocol's `measure()` returns:
+
+```python
+{'replicate': 1, 'volume': 0.04976, 'elapsed_s': 15.8}   # volume in mL
+```
+
+With a balance, `volume` is the mass change divided by the liquid's density
+(49.66 mg of water at 0.998 g/mL is 0.04976 mL). Any instrument works as long as
+you convert its reading to a delivered volume in mL. `elapsed_s` is the time the
+dispense took and is one of the three objectives. Everything else in the output
+files is computed from these values.
+
 ## Understanding and Using the Outputs
 
 Each calibration run creates a timestamped folder under `output/`. The key file
@@ -428,6 +486,8 @@ dispense-rite/
 ├── examples/
 │   ├── experiment_config.yaml            # Annotated example config (simulation)
 │   ├── optimal_conditions_water_example.csv  # Real calibration result, for validation
+│   ├── example_calibration_run/          # A real calibration: CSVs and plots
+│   ├── example_validation_run/           # Its real validation
 │   └── input_data/external_calibration_data.csv  # Example prior data for bootstrapping
 ├── src/dispense_rite/
 │   ├── run_calibration.py                # dispense-rite-calibrate
@@ -443,7 +503,7 @@ dispense-rite/
 │   ├── pipetting_wizard.py               # Look up calibrated parameters for any volume
 │   ├── external_data.py                  # Bootstrap from prior measurements
 │   ├── experiment_analysis.py            # End-of-run analysis (incl. SHAP importance)
-│   ├── visualization.py, csv_export.py   # Plots and CSV outputs
+│   ├── visualization.py, csv_export.py   # Plots (python -m dispense_rite.visualization RUN_DIR) and CSVs
 │   └── protocols/
 │       ├── calibration_protocol_base.py       # The interface every protocol implements
 │       ├── calibration_protocol_template.py   # Start here for new hardware
@@ -468,8 +528,8 @@ stands in for the robot and balance.
 ## Data
 
 The calibration and validation datasets behind the paper are archived on Zenodo:
-**DOI to be added**. This repository ships one small example
-(`examples/optimal_conditions_water_example.csv`).
+**DOI to be added**. This repository ships one complete example, a water
+calibration and its validation, in `examples/`.
 
 ## Citation
 

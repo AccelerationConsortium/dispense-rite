@@ -51,3 +51,15 @@ def test_simulated_calibration_then_validation(config_file):
     assert len(validation_runs) == 1
     raw_validation = pd.read_csv(validation_runs[0] / "raw_validation_data.csv")
     assert len(raw_validation) == 2  # replicates_per_volume for the one volume
+
+
+def test_example_run_redraws_its_plots(tmp_path):
+    """The shipped real example stays readable by the plotting code."""
+    import shutil
+    from dispense_rite.visualization import plot_run
+    run = tmp_path / "example_calibration_run"
+    shutil.copytree(ROOT / "examples/example_calibration_run", run)
+    shutil.rmtree(run / "plots")
+    plot_run(str(run))
+    assert {p.name for p in (run / "plots").glob("*.png")} == {
+        "time_vs_deviation_scatter.png", "measured_volume_over_time.png", "improvement_summary.png"}
